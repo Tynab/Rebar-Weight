@@ -348,6 +348,7 @@ Partial Class FrmMain
         '
         Me.nudD.ForeColor = System.Drawing.Color.FromArgb(CType(CType(64, Byte), Integer), CType(CType(64, Byte), Integer), CType(CType(64, Byte), Integer))
         Me.nudD.Location = New System.Drawing.Point(20, 0)
+        Me.nudD.Maximum = New Decimal(New Integer() {51, 0, 0, 0})
         Me.nudD.Minimum = New Decimal(New Integer() {10, 0, 0, 0})
         Me.nudD.Name = "nudD"
         Me.nudD.Size = New System.Drawing.Size(100, 20)

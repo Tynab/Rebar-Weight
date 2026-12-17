@@ -1,6 +1,6 @@
 ﻿Imports System.AppDomain
 Imports System.Drawing.Text
-Imports System.IO.File
+Imports System.IO
 Imports System.Windows.Forms.Application
 Imports System.Windows.Forms.Keys
 Imports YANF.Control
@@ -13,12 +13,16 @@ Public Class FrmMain
     Private _bending As Boolean = False
     Private _l As Integer = 0
     Private _sL As String = ""
+    ' Last computed total, so changing D keeps the bending state of that total
+    Private _lastL As Integer = -1
+    Private _lastBending As Boolean = False
+    ' Kept alive for the whole run: the labels use its font family
+    Private _digiFonts As PrivateFontCollection
 #End Region
 
 #Region "Events"
-    ' Load frm
+    ' Load frm (the license is checked before this, in ApplicationEvents.vb)
     Private Sub FrmMain_Load(sender As Object, e As EventArgs) Handles MyBase.Load
-        ChkLic()
         ' event handle
         For Each pnl In GetAllObjs(GetType(Panel))
             AddHandler pnl.MouseDown, AddressOf MoveFrm_MouseDown
@@ -45,22 +49,28 @@ Public Class FrmMain
         Next
         AddHandler nudH.KeyDown, AddressOf NudHaunch_KeyDown
         AddHandler nudDeg.KeyDown, AddressOf NudHaunch_KeyDown
-        ' option
-
     End Sub
 
-    ' Shown frm
-    Private Sub FrmMain_Shown(sender As Object, e As EventArgs) Handles MyBase.Shown
+    ' Shown frm: show the form first, then look for an update in the background
+    Private Async Sub FrmMain_Shown(sender As Object, e As EventArgs) Handles MyBase.Shown
         Dim waitScrServ = New Service.YANWaitScrService With {
             .IsTop = True
         }
         waitScrServ.OnLoader(Me)
-        ChkUpd()
         Opacity = 1
         DigiFont()
         nudL.ResetText()
         nudL.Select()
         waitScrServ.OffLoader()
+        Try
+            Dim current = My.Application.Info.Version
+            Dim upd = Await Task.Run(Function() CheckForUpdate(current))
+            If upd IsNot Nothing Then
+                OfferUpdate(upd)
+            End If
+        Catch ex As Exception
+            ' an update problem must never stop the tool
+        End Try
     End Sub
 
     ' Closing frm
@@ -104,8 +114,8 @@ Public Class FrmMain
         Select Case e.KeyCode
             Case Keys.Enter
                 e.SuppressKeyPress = True
-                Dim h = nudH.Value
-                Dim deg = nudDeg.Value
+                Dim h = CInt(nudH.Value)
+                Dim deg = CInt(nudDeg.Value)
                 lblHaunchL.Text = $"L = {LHaunch(h, deg)}"
                 lblHaunchW.Text = $"W = {WHaunch(h, deg)}"
             Case Space
@@ -122,9 +132,10 @@ Public Class FrmMain
                 nudD.ResetText()
             Case Keys.Enter
                 e.SuppressKeyPress = True
-                Dim d = nudD.Value
-                Dim l = nudL.Value
-                Dim bending = False
+                Dim d = CInt(nudD.Value)
+                Dim l = CInt(nudL.Value)
+                ' Same total as last time: keep whether it was bent
+                Dim bending = l = _lastL AndAlso _lastBending
                 lblRsltL.Text = String.Format("{0:n0}", l)
                 lblRsltM.Text = "m = " + String.Format("{0:n1}", MRebar(d, l, bending))
                 lblRsltY.Text = $"￥ = {RebarPr(d, l, bending)}"
@@ -144,13 +155,13 @@ Public Class FrmMain
         ' check lock
         If Not _lock Then
             ' incremental
-            If Not String.IsNullOrWhiteSpace(nudL.Text) And _l < L_MAX Then
-                If e.KeyCode = Keys.Add Then
+            If e.KeyCode = Keys.Add AndAlso _l < L_MAX Then
+                Dim l As Integer
+                If Not TryParseL(nudL.Text, l) Then
+                    ' empty, negative or not a number: ignore the key
+                    e.SuppressKeyPress = True
+                Else
                     _bending = True
-                    Dim str = nudL.Text
-                    str = str.Replace(",", String.Empty)
-                    str = str.Replace(".", String.Empty)
-                    Dim l = Integer.Parse(str)
                     _l += l
                     If _l > L_MAX Then
                         LmtL()
@@ -158,26 +169,27 @@ Public Class FrmMain
                         e.SuppressKeyPress = True
                         DispRsltL(l)
                         nudL.Select(0, nudL.Text.Length)
-
                     End If
                 End If
             End If
             ' process
             If e.KeyCode = Keys.Enter Then
                 _lock = True
-                Dim l = nudL.Value
+                Dim l = CInt(nudL.Value)
                 _l += l
                 If _l > L_MAX Then
                     LmtL()
                 Else
                     e.SuppressKeyPress = True
                     DispRsltL(l)
-                    Dim d = nudD.Value
+                    Dim d = CInt(nudD.Value)
                     lblRsltM.Text = "m = " + String.Format("{0:n1}", MRebar(d, _l, _bending))
                     lblRsltY.Text = $"￥ = {RebarPr(d, _l, _bending)}"
                     nudL.Value = _l
                     nudL.Text = String.Format("{0:n0}", _l)
                     nudL.Select(0, nudL.Text.Length)
+                    _lastL = _l
+                    _lastBending = _bending
                     SemiRstL()
                 End If
             End If
@@ -190,7 +202,7 @@ Public Class FrmMain
         nud.Select(0, nud.Text.Length)
     End Sub
 
-    ' Nud enter
+    ' Nud leave
     Private Sub Nud_Leave(sender As Object, e As EventArgs)
         Dim nud = CType(sender, NumericUpDown)
         nud.Text = nud.Value.ToString()
@@ -198,19 +210,48 @@ Public Class FrmMain
 #End Region
 
 #Region "Methods"
-    ' Display font digital
-    Private Sub DigiFont()
-        Dim path = $"{CurrentDomain.BaseDirectory}\DS_DIGI.ttf"
-        If Not Exists(path) Then
-            My.Computer.FileSystem.WriteAllBytes(path, My.Resources.DS_DIGI, True)
+    ' Tell the user about a new version and install it when it can be verified
+    Private Sub OfferUpdate(upd As UpdateInfo)
+        If upd.Sha256 Is Nothing Then
+            ' No trusted hash: never run the installer automatically, offer the release page instead
+            Dim ans = MsgBox($"「{My.Resources.app_true_name}」新しいバージョン {upd.NewVersion} があります。ダウンロードページを開きますか？",
+                             MsgBoxStyle.MsgBoxSetForeground Or MsgBoxStyle.YesNo Or MsgBoxStyle.Question, Title:="更新")
+            If ans = MsgBoxResult.Yes Then
+                Process.Start(upd.PageUrl.AbsoluteUri)
+            End If
+            Return
         End If
-        Dim font = New PrivateFontCollection
-        font.AddFontFile(path)
-        lblRsltL.Font = New Font(font.Families(0), 15)
-        lblRsltM.Font = New Font(font.Families(0), 15)
-        lblRsltY.Font = New Font(font.Families(0), 15)
-        lblHaunchL.Font = New Font(font.Families(0), 15)
-        lblHaunchW.Font = New Font(font.Families(0), 15)
+        MsgBox($"「{My.Resources.app_true_name}」新しいバージョンが利用可能！", MsgBoxStyle.MsgBoxSetForeground, Title:="更新")
+        Using frmUpd As New FrmUpdate With {.Pending = upd}
+            frmUpd.ShowDialog(Me)
+            If frmUpd.InstallerStarted Then
+                ' Close normally (settings are saved) so the installer can replace the files
+                [Exit]()
+            End If
+        End Using
+    End Sub
+
+    ' Display font digital. Uses the copy installed next to the exe, or writes one to the user's AppData,
+    ' never to the install folder (Program Files is read-only for normal users).
+    Private Sub DigiFont()
+        Try
+            Dim path = IO.Path.Combine(CurrentDomain.BaseDirectory, "DS_DIGI.ttf")
+            If Not File.Exists(path) Then
+                CrtDirAdv(FRNT_PATH)
+                path = IO.Path.Combine(FRNT_PATH, "DS_DIGI.ttf")
+                If Not File.Exists(path) Then
+                    File.WriteAllBytes(path, My.Resources.DS_DIGI)
+                End If
+            End If
+            _digiFonts = New PrivateFontCollection
+            _digiFonts.AddFontFile(path)
+            Dim family = _digiFonts.Families(0)
+            For Each lbl In {lblRsltL, lblRsltM, lblRsltY, lblHaunchL, lblHaunchW}
+                lbl.Font = New Font(family, 15)
+            Next
+        Catch ex As Exception
+            ' keep the default font
+        End Try
     End Sub
 
     ' Display result L
@@ -233,6 +274,8 @@ Public Class FrmMain
     ' Reset L
     Private Sub RstL()
         _lock = False
+        _lastL = -1
+        _lastBending = False
         SemiRstL()
         nudL.ResetText()
     End Sub

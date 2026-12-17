@@ -125,10 +125,6 @@
     <value>鉄筋重量</value>
     <comment>tên thật phần mềm</comment>
   </data>
-  <data name="app_ver" xml:space="preserve">
-    <value>22.11.10</value>
-    <comment>phiên bản phần mềm</comment>
-  </data>
   <data name="co_name" xml:space="preserve">
     <value>YAN</value>
     <comment>tên doanh nghiệp</comment>
@@ -140,17 +136,17 @@
   <data name="gUpdate" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\gUpdate.gif;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
-  <data name="key_ser" xml:space="preserve">
-    <value>WUFOIOmJhOeti+mHjemHjw==</value>
-    <comment>số seri</comment>
+  <data name="key_hash" xml:space="preserve">
+    <value>738fb61bb4a0ad2656ee8093cc9c5b73e8968dc1c722ccd7bf09a675fe40fceb</value>
+    <comment>SHA-256 của số seri</comment>
   </data>
   <data name="link_app" xml:space="preserve">
     <value>https://raw.githubusercontent.com/Tynab/Tynab/main/app/Rebar%20Weight</value>
     <comment>đường dẫn tải phần mềm trên server</comment>
   </data>
-  <data name="link_base" xml:space="preserve">
-    <value>https://www.google.com/</value>
-    <comment>đường dẫn cơ bản</comment>
+  <data name="link_sha" xml:space="preserve">
+    <value>https://raw.githubusercontent.com/Tynab/Tynab/main/sha/Rebar%20Weight</value>
+    <comment>đường dẫn SHA-256 của bộ cài trên server (không bắt buộc)</comment>
   </data>
   <data name="link_ver" xml:space="preserve">
     <value>https://raw.githubusercontent.com/Tynab/Tynab/main/ver/Rebar%20Weight</value>

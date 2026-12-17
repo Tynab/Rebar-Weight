@@ -1,0 +1,30 @@
+name: build
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true   # icons and images are stored in Git LFS
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - uses: NuGet/setup-nuget@v2
+
+      - name: Restore packages
+        run: nuget restore "Rebar Weight/packages.config" -PackagesDirectory packages
+
+      - name: Build app (Release)
+        run: msbuild "Rebar Weight/Rebar Weight.vbproj" /p:Configuration=Release /v:minimal
+
+      - name: Unit tests
+        run: dotnet test "Rebar Weight.Tests/Rebar Weight.Tests.vbproj" -c Release

@@ -319,7 +319,7 @@
             }
             "{1FB2D0AE-D3B9-43D4-B9DD-F88EC61E35DE}:_CD984B9162BA4C0CB5CE80B50E517B83"
             {
-            "SourcePath" = "8:..\\Rebar Weight\\bin\\Debug\\DS_DIGI.ttf"
+            "SourcePath" = "8:..\\Rebar Weight\\Resources\\DS-DIGI.TTF"
             "TargetName" = "8:DS_DIGI.ttf"
             "Tag" = "8:"
             "Folder" = "8:_7551F79140BC470AABD855C2D64AB773"
@@ -1004,7 +1004,7 @@
         {
             "{5259A561-127C-4D43-A0A1-72F10C7B3BF8}:_D9A87347C89E47E1A1FE5AEAAF68C4C6"
             {
-            "SourcePath" = "8:..\\Rebar Weight\\obj\\Debug\\Rebar Weight.exe"
+            "SourcePath" = "8:..\\Rebar Weight\\obj\\Release\\Rebar Weight.exe"
             "TargetName" = "8:"
             "Tag" = "8:"
             "Folder" = "8:_7551F79140BC470AABD855C2D64AB773"

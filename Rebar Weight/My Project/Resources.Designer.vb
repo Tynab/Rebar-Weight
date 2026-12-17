@@ -79,15 +79,6 @@ Namespace My.Resources
         End Property
         
         '''<summary>
-        '''  Looks up a localized string similar to 22.11.10.
-        '''</summary>
-        Friend ReadOnly Property app_ver() As String
-            Get
-                Return ResourceManager.GetString("app_ver", resourceCulture)
-            End Get
-        End Property
-        
-        '''<summary>
         '''  Looks up a localized string similar to YAN.
         '''</summary>
         Friend ReadOnly Property co_name() As String
@@ -117,11 +108,11 @@ Namespace My.Resources
         End Property
         
         '''<summary>
-        '''  Looks up a localized string similar to WUFOIOmJhOeti+mHjemHjw==.
+        '''  Looks up a localized string similar to 738fb61bb4a0ad2656ee8093cc9c5b73e8968dc1c722ccd7bf09a675fe40fceb.
         '''</summary>
-        Friend ReadOnly Property key_ser() As String
+        Friend ReadOnly Property key_hash() As String
             Get
-                Return ResourceManager.GetString("key_ser", resourceCulture)
+                Return ResourceManager.GetString("key_hash", resourceCulture)
             End Get
         End Property
         
@@ -135,11 +126,11 @@ Namespace My.Resources
         End Property
         
         '''<summary>
-        '''  Looks up a localized string similar to https://www.google.com/.
+        '''  Looks up a localized string similar to https://raw.githubusercontent.com/Tynab/Tynab/main/sha/Rebar%20Weight.
         '''</summary>
-        Friend ReadOnly Property link_base() As String
+        Friend ReadOnly Property link_sha() As String
             Get
-                Return ResourceManager.GetString("link_base", resourceCulture)
+                Return ResourceManager.GetString("link_sha", resourceCulture)
             End Get
         End Property
         
